@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 문제 평가 시스템</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" rel="stylesheet" />
+  <style>
+    /* ── Design System Tokens ────────────────────────────── */
+    :root {
+      --font-sans: "PretendardVariable", "Pretendard", -apple-system, "Noto Sans KR", sans-serif;
+      --font-mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+
+      --bg-base:           #ffffff;
+      --bg-subtle:         #F7F7F8;
+      --bg-elevated:       #ffffff;
+      --bg-primary:        #0066FF;
+      --bg-primary-hover:  #005EEB;
+      --bg-danger:         #FF4242;
+      --bg-success:        #00BF40;
+
+      --fg-strong:         #000000;
+      --fg-normal:         #171719;
+      --fg-neutral:        rgba(46,47,51,.88);
+      --fg-alternative:    rgba(55,56,60,.61);
+      --fg-assistive:      rgba(55,56,60,.28);
+      --fg-primary:        #0066FF;
+      --fg-success:        #00BF40;
+      --fg-danger:         #FF4242;
+      --fg-on-primary:     #ffffff;
+
+      --line-subtle:       rgba(112,115,124,.16);
+      --line-normal:       rgba(112,115,124,.22);
+      --line-strong:       rgba(112,115,124,.40);
+
+      --c-blue-50:  #EAF2FE;
+      --c-gray-50:  #F7F7F8;
+      --c-gray-200: #DBDCDF;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+    }
+
+    /* ── Reset ───────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-subtle);
+      color: var(--fg-normal);
+      min-height: 100vh;
+      font-size: 15px;
+      line-height: 1.467;
+    }
+
+    /* ── Layout ──────────────────────────────────────────── */
+    .layout { max-width: 960px; margin: 0 auto; padding: 0 24px 80px; }
+
+    /* ── Header ──────────────────────────────────────────── */
+    header {
+      background: var(--bg-base);
+      border-bottom: 1px solid var(--line-subtle);
+      position: sticky; top: 0; z-index: 10;
+    }
+    .header-inner {
+      max-width: 960px; margin: 0 auto;
+      padding: 0 24px;
+      height: 56px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .header-logo {
+      font-size: 17px; font-weight: 700; color: var(--fg-strong);
+      letter-spacing: -0.03em;
+    }
+    .header-badge {
+      font-size: 11px; font-weight: 700;
+      background: var(--c-blue-50); color: var(--fg-primary);
+      padding: 2px 7px; border-radius: 100px; letter-spacing: 0.025em;
+    }
+
+    /* ── Section Title ───────────────────────────────────── */
+    .section { margin-top: 32px; }
+    .section-title {
+      font-size: 18px; font-weight: 700; color: var(--fg-strong);
+      letter-spacing: -0.023em; margin-bottom: 16px;
+    }
+
+    /* ── Card ────────────────────────────────────────────── */
+    .card {
+      background: var(--bg-base);
+      border: 1px solid var(--line-subtle);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+    }
+
+    /* ── Input Form ──────────────────────────────────────── */
+    .form-label {
+      font-size: 13px; font-weight: 600; color: var(--fg-alternative);
+      letter-spacing: 0.019em; margin-bottom: 8px; display: block;
+    }
+    textarea {
+      width: 100%;
+      min-height: 140px;
+      padding: 14px 16px;
+      font-family: var(--font-sans); font-size: 15px; color: var(--fg-normal);
+      background: var(--bg-subtle);
+      border: 1px solid var(--line-normal);
+      border-radius: var(--radius-md);
+      resize: vertical;
+      transition: border-color .15s;
+      outline: none;
+    }
+    textarea:focus { border-color: var(--bg-primary); background: var(--bg-base); }
+    textarea::placeholder { color: var(--fg-assistive); }
+
+    .form-row {
+      display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap;
+    }
+    select {
+      height: 40px; padding: 0 12px;
+      font-family: var(--font-sans); font-size: 14px; color: var(--fg-normal);
+      background: var(--bg-base);
+      border: 1px solid var(--line-normal);
+      border-radius: var(--radius-sm);
+      cursor: pointer; outline: none;
+    }
+    select:focus { border-color: var(--bg-primary); }
+
+    .btn {
+      height: 40px; padding: 0 20px;
+      font-family: var(--font-sans); font-size: 14px; font-weight: 700;
+      border: none; border-radius: var(--radius-sm);
+      cursor: pointer; transition: background .15s, opacity .15s;
+    }
+    .btn-primary {
+      background: var(--bg-primary); color: var(--fg-on-primary);
+      letter-spacing: 0.015em;
+    }
+    .btn-primary:hover { background: var(--bg-primary-hover); }
+    .btn-primary:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* ── Loading ─────────────────────────────────────────── */
+    .loading {
+      display: none;
+      align-items: center; gap: 10px;
+      font-size: 14px; color: var(--fg-alternative); margin-top: 16px;
+    }
+    .loading.visible { display: flex; }
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid var(--line-normal);
+      border-top-color: var(--bg-primary);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Error ───────────────────────────────────────────── */
+    .error-box {
+      display: none;
+      background: #FFF0F0; border: 1px solid rgba(255,66,66,.3);
+      border-radius: var(--radius-md); padding: 14px 16px;
+      font-size: 14px; color: var(--fg-danger); margin-top: 16px;
+    }
+    .error-box.visible { display: block; }
+
+    /* ── Result ──────────────────────────────────────────── */
+    #result { display: none; }
+    #result.visible { display: block; }
+
+    .judge-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 640px) { .judge-grid { grid-template-columns: 1fr; } }
+
+    .judge-card { border-radius: var(--radius-lg); overflow: hidden; }
+    .judge-header {
+      padding: 14px 20px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .judge-header.a { background: var(--c-blue-50); }
+    .judge-header.b { background: #F0ECFE; }
+    .judge-name { font-size: 15px; font-weight: 700; color: var(--fg-strong); }
+    .judge-persona { font-size: 12px; color: var(--fg-alternative); }
+
+    .judge-body { padding: 20px; background: var(--bg-base); border: 1px solid var(--line-subtle); border-top: none; border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+
+    .stars { font-size: 16px; letter-spacing: 1px; }
+    .score-num { font-size: 13px; font-weight: 700; color: var(--fg-alternative); margin-left: 4px; }
+
+    .diff-chips { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .chip {
+      font-size: 12px; font-weight: 600; padding: 3px 10px;
+      border-radius: 100px; background: var(--bg-subtle); color: var(--fg-alternative);
+    }
+
+    .judge-section-label {
+      font-size: 12px; font-weight: 700; color: var(--fg-alternative);
+      letter-spacing: 0.031em; margin-top: 16px; margin-bottom: 6px;
+    }
+    .solution-text {
+      font-size: 14px; line-height: 1.6; white-space: pre-wrap;
+      color: var(--fg-neutral); background: var(--bg-subtle);
+      border-radius: var(--radius-sm); padding: 12px 14px;
+      max-height: 220px; overflow-y: auto;
+    }
+    .suggestion-item {
+      font-size: 13px; color: var(--fg-neutral);
+      padding: 8px 0; border-bottom: 1px solid var(--line-subtle);
+    }
+    .suggestion-item:last-child { border-bottom: none; }
+    .suggestion-arrow { color: var(--fg-primary); font-weight: 700; margin-right: 4px; }
+
+    /* ── Consolidated ────────────────────────────────────── */
+    .consolidated-card { margin-top: 16px; }
+    .consolidated-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 16px; margin-top: 12px;
+    }
+    @media (max-width: 640px) { .consolidated-grid { grid-template-columns: 1fr; } }
+
+    .stat-item { }
+    .stat-label { font-size: 12px; font-weight: 700; color: var(--fg-alternative); letter-spacing: 0.025em; margin-bottom: 4px; }
+    .stat-value { font-size: 15px; font-weight: 600; color: var(--fg-normal); }
+    .stat-value.gap { font-size: 24px; font-weight: 700; color: var(--fg-strong); }
+
+    .notes-box {
+      margin-top: 16px; padding: 12px 14px;
+      background: var(--bg-subtle); border-radius: var(--radius-sm);
+      font-size: 14px; color: var(--fg-neutral); line-height: 1.6;
+    }
+
+    /* ── History ─────────────────────────────────────────── */
+    .history-list { display: flex; flex-direction: column; gap: 8px; }
+    .history-item {
+      background: var(--bg-base); border: 1px solid var(--line-subtle);
+      border-radius: var(--radius-md); padding: 14px 16px;
+      cursor: pointer; transition: border-color .15s;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .history-item:hover { border-color: var(--bg-primary); }
+    .history-problem {
+      font-size: 14px; font-weight: 600; color: var(--fg-normal);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60%;
+    }
+    .history-meta { display: flex; align-items: center; gap: 8px; }
+    .history-gap {
+      font-size: 12px; font-weight: 700;
+      background: var(--c-blue-50); color: var(--fg-primary);
+      padding: 2px 8px; border-radius: 100px;
+    }
+    .history-date { font-size: 12px; color: var(--fg-assistive); }
+    .history-empty {
+      font-size: 14px; color: var(--fg-assistive); text-align: center; padding: 24px 0;
+    }
+
+    /* ── Divider ─────────────────────────────────────────── */
+    .divider { height: 1px; background: var(--line-subtle); margin: 28px 0; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <span class="header-logo">AI 문제 평가</span>
+    <span class="header-badge">BETA</span>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- 입력 섹션 -->
+  <div class="section">
+    <p class="section-title">문제 평가</p>
+    <div class="card">
+      <label class="form-label" for="problemInput">평가할 AI/ML 문제를 입력하세요</label>
+      <textarea id="problemInput" placeholder="예) Attention 메커니즘을 PyTorch로 구현하시오. 또는 GRPO와 PPO의 구조적 차이점을 설명하시오."></textarea>
+      <div class="form-row">
+        <select id="domainSelect">
+          <option value="auto">도메인: 자동</option>
+          <option value="NLP">NLP</option>
+          <option value="CV">CV</option>
+          <option value="RL">RL</option>
+          <option value="ML_general">ML 일반</option>
+          <option value="DL_general">DL 일반</option>
+        </select>
+        <button class="btn btn-primary" id="submitBtn" onclick="runEvaluate()">평가 시작</button>
+      </div>
+      <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <span>두 심사위원이 병렬로 평가 중입니다...</span>
+      </div>
+      <div class="error-box" id="errorBox"></div>
+    </div>
+  </div>
+
+  <!-- 결과 섹션 -->
+  <div class="section" id="result">
+    <p class="section-title">평가 결과</p>
+    <div class="judge-grid">
+      <!-- Judge A -->
+      <div class="judge-card card" style="padding:0">
+        <div class="judge-header a">
+          <div>
+            <div class="judge-name">Judge A</div>
+            <div class="judge-persona">1년차 ML 엔지니어</div>
+          </div>
+          <div style="margin-left:auto; text-align:right">
+            <span class="stars" id="aStars"></span>
+            <span class="score-num" id="aScore"></span>
+          </div>
+        </div>
+        <div class="judge-body">
+          <div class="diff-chips" id="aChips"></div>
+          <div class="judge-section-label">풀이</div>
+          <div class="solution-text" id="aSolution"></div>
+          <div class="judge-section-label">개선 제안</div>
+          <div id="aSuggestions"></div>
+        </div>
+      </div>
+      <!-- Judge B -->
+      <div class="judge-card card" style="padding:0">
+        <div class="judge-header b">
+          <div>
+            <div class="judge-name">Judge B</div>
+            <div class="judge-persona">5년차 딥러닝 엔지니어</div>
+          </div>
+          <div style="margin-left:auto; text-align:right">
+            <span class="stars" id="bStars"></span>
+            <span class="score-num" id="bScore"></span>
+          </div>
+        </div>
+        <div class="judge-body">
+          <div class="diff-chips" id="bChips"></div>
+          <div class="judge-section-label">풀이</div>
+          <div class="solution-text" id="bSolution"></div>
+          <div class="judge-section-label">개선 제안</div>
+          <div id="bSuggestions"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 종합 분석 -->
+    <div class="consolidated-card card">
+      <div style="font-size:15px; font-weight:700; color:var(--fg-strong); margin-bottom:4px">종합 분석</div>
+      <div class="consolidated-grid">
+        <div class="stat-item">
+          <div class="stat-label">난이도 점수 차이</div>
+          <div class="stat-value gap" id="scoreGap"></div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">권장 대상</div>
+          <div class="stat-value" id="recTarget"></div>
+        </div>
+      </div>
+      <div class="notes-box" id="gapInterpret"></div>
+      <div style="margin-top:12px">
+        <div class="stat-label" style="margin-bottom:6px">공통 개선 방향</div>
+        <div id="commonSuggestions"></div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+  </div>
+
+  <!-- 이력 섹션 -->
+  <div class="section">
+    <p class="section-title">평가 이력</p>
+    <div class="history-list" id="historyList">
+      <div class="history-empty">평가 이력이 없습니다.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const API = '';  // 같은 도메인이면 '' (상대 경로)
+
+  function stars(score) {
+    return '★'.repeat(score) + '☆'.repeat(5 - score);
+  }
+
+  function renderJudge(prefix, judge) {
+    document.getElementById(prefix + 'Stars').textContent = stars(judge.difficulty.score);
+    document.getElementById(prefix + 'Score').textContent = `(${judge.difficulty.score}/5)`;
+
+    const chips = document.getElementById(prefix + 'Chips');
+    chips.innerHTML = ['개념', '구현', '수학'].map((label, i) => {
+      const val = [judge.difficulty.concept_difficulty, judge.difficulty.implementation_difficulty, judge.difficulty.math_difficulty][i];
+      return `<span class="chip">${label}: ${val}</span>`;
+    }).join('') + `<span class="chip" style="background:var(--c-blue-50);color:var(--fg-primary)">${judge.difficulty.self_assessment}</span>`;
+
+    document.getElementById(prefix + 'Solution').textContent = judge.solution;
+
+    const sug = document.getElementById(prefix + 'Suggestions');
+    sug.innerHTML = judge.suggestions.map(s =>
+      `<div class="suggestion-item">
+        <span class="suggestion-arrow">→</span>${s.suggestion}
+        <div style="margin-top:3px;font-size:12px;color:var(--fg-assistive)">${s.expected_effect}</div>
+      </div>`
+    ).join('');
+  }
+
+  function renderResult(report) {
+    renderJudge('a', report.judge_a);
+    renderJudge('b', report.judge_b);
+
+    const c = report.consolidated;
+    document.getElementById('scoreGap').textContent = `${c.score_gap}점`;
+    document.getElementById('recTarget').textContent = c.recommended_target;
+    document.getElementById('gapInterpret').textContent = c.gap_interpretation;
+    document.getElementById('commonSuggestions').innerHTML = c.common_suggestions.map(s =>
+      `<div style="font-size:13px;color:var(--fg-neutral);padding:4px 0;">· ${s}</div>`
+    ).join('');
+
+    document.getElementById('result').classList.add('visible');
+    document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  async function runEvaluate() {
+    const problem = document.getElementById('problemInput').value.trim();
+    if (problem.length < 10) { alert('문제를 10자 이상 입력해 주세요.'); return; }
+
+    const btn = document.getElementById('submitBtn');
+    const loading = document.getElementById('loading');
+    const errBox = document.getElementById('errorBox');
+
+    btn.disabled = true;
+    loading.classList.add('visible');
+    errBox.classList.remove('visible');
+    document.getElementById('result').classList.remove('visible');
+
+    try {
+      const res = await fetch(`${API}/api/evaluate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          problem,
+          domain: document.getElementById('domainSelect').value,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `오류 ${res.status}`);
+      }
+      const data = await res.json();
+      renderResult(data.report);
+      await loadHistory();
+    } catch (e) {
+      errBox.textContent = `평가 실패: ${e.message}`;
+      errBox.classList.add('visible');
+    } finally {
+      btn.disabled = false;
+      loading.classList.remove('visible');
+    }
+  }
+
+  async function loadHistory() {
+    try {
+      const res = await fetch(`${API}/api/evaluations`);
+      if (!res.ok) return;
+      const items = await res.json();
+      const list = document.getElementById('historyList');
+
+      if (!items.length) {
+        list.innerHTML = '<div class="history-empty">평가 이력이 없습니다.</div>';
+        return;
+      }
+      list.innerHTML = items.map(item => {
+        const date = new Date(item.created_at).toLocaleDateString('ko-KR');
+        return `<div class="history-item">
+          <div class="history-problem">${item.problem_text}</div>
+          <div class="history-meta">
+            <span class="history-gap">차이 ${item.score_gap}점</span>
+            <span class="history-date">${date}</span>
+          </div>
+        </div>`;
+      }).join('');
+    } catch (_) {}
+  }
+
+  // 페이지 로드 시 이력 조회
+  loadHistory();
+
+  // Enter 키로 제출
+  document.getElementById('problemInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.ctrlKey) runEvaluate();
+  });
+</script>
+</body>
+</html>
